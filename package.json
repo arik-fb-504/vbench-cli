@@ -1,0 +1,16 @@
+{
+  "name": "vbench-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cosine similarity latency bench for small vector sets",
+  "author": "Dawid Wojcik",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bench": "node --experimental-strip-types src/cli.ts",
+    "test": "node --test --experimental-strip-types tests/"
+  }
+}
