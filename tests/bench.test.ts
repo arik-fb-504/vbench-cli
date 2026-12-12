@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { cosine, parseVectorSet, scoreAll, VectorFormatError } from "../src/vectors.ts";
-import { percentile, runBenchmark } from "../src/bench.ts";
-import { parseArgs, UsageError } from "../src/cli.ts";
+import { cosine, loadVectorSet, parseVectorSet, scoreAll, VectorFormatError } from "../src/vectors.ts";
+import { formatResult, percentile, runBenchmark } from "../src/bench.ts";
+import { main, parseArgs, UsageError } from "../src/cli.ts";
 
 const sample = {
   query: [1, 0, 0],
@@ -39,6 +39,10 @@ test("parseVectorSet rejects length mismatches", () => {
   assert.throws(() => parseVectorSet(bad), /length/);
 });
 
+test("loadVectorSet reports a missing file", async () => {
+  await assert.rejects(loadVectorSet("missing.json"), VectorFormatError);
+});
+
 test("percentile clamps to the sample range", () => {
   assert.equal(percentile([4], 95), 4);
   assert.equal(percentile([1, 2, 3, 4], 50), 2);
@@ -55,7 +59,19 @@ test("runBenchmark keeps the top item stable", () => {
   assert.equal(result.top[0].id, "north");
 });
 
+test("formatResult trims the ranked list to the limit", () => {
+  const text = formatResult(runBenchmark(parseVectorSet(sample), 2), 2);
+  assert.match(text, /top 2 of 3/);
+});
+
 test("parseArgs reads flags and defaults", () => {
   assert.deepEqual(parseArgs(["vectors.json"]), { file: "vectors.json", iters: 100, top: 5 });
+  assert.deepEqual(parseArgs(["v.json", "--iters", "200", "--top", "3"]), { file: "v.json", iters: 200, top: 3 });
   assert.throws(() => parseArgs(["vectors.json", "--iters", "0"]), UsageError);
+  assert.throws(() => parseArgs(["vectors.json", "--nope"]), UsageError);
+});
+
+test("main returns 0 for help and 2 for missing args", async () => {
+  assert.equal(await main(["--help"]), 0);
+  assert.equal(await main([]), 2);
 });
